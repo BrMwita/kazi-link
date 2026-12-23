@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from app.alerts import notify_new_request
 
 from app.db import get_db
 from app.models import Provider, ServiceRequest
@@ -74,4 +75,11 @@ def create_request(payload: ServiceRequestCreate, db: Session = Depends(get_db))
     db.add(req)
     db.commit()
     db.refresh(req)
+
+    notify_new_request(
+        client_name=req.client_name,
+        client_contact=req.client_contact,
+        message=req.message,
+        provider_id=req.provider_id,
+    )
     return req
