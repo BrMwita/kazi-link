@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 import app.models  # noqa: F401  (register models before create_all)
+from app.api import providers
 from app.config import settings
 from app.db import Base, engine
 
@@ -15,6 +16,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
+app.include_router(providers.router)
 
 
 @app.get("/health")
