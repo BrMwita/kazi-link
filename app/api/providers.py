@@ -83,3 +83,9 @@ def create_request(payload: ServiceRequestCreate, db: Session = Depends(get_db))
         provider_id=req.provider_id,
     )
     return req
+
+@router.get("/requests", response_model=list[ServiceRequestRead])
+def list_requests(db: Session = Depends(get_db)):
+    return db.scalars(
+        select(ServiceRequest).order_by(ServiceRequest.created_at.desc())
+    ).all()

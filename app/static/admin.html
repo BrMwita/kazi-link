@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KaziLink — Admin</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.5rem; max-width: 1000px; margin-inline: auto; }
+    h1 { margin-bottom: 0.2rem; }
+    .muted { opacity: 0.75; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1.2rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #8883; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
+    .yes { background: #16a34a33; color: #16a34a; }
+    .no { background: #dc262633; color: #dc2626; }
+    button { cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid #8886; background: transparent; color: inherit; }
+  </style>
+</head>
+<body>
+  <h1>KaziLink Admin</h1>
+  <div class="muted">Approve listings and review client requests.</div>
+
+  <h2>Providers</h2>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Category</th><th>Location</th><th>Rate</th><th>WhatsApp</th><th>Approved</th><th></th></tr>
+    </thead>
+    <tbody id="providers"></tbody>
+  </table>
+
+  <h2 style="margin-top:2rem">Client requests</h2>
+  <table>
+    <thead>
+      <tr><th>When</th><th>Client</th><th>Contact</th><th>Provider</th><th>Message</th></tr>
+    </thead>
+    <tbody id="requests"></tbody>
+  </table>
+
+  <script>
+    async function loadProviders() {
+      const res = await fetch('/providers?include_unapproved=true');
+      const list = await res.json();
+      document.getElementById('providers').innerHTML = list.map(p => `
+        <tr>
+          <td>${p.name}</td>
+          <td>${p.category}</td>
+          <td>${p.location}</td>
+          <td>${p.rate}</td>
+          <td>${p.whatsapp}</td>
+          <td><span class="pill ${p.approved ? 'yes' : 'no'}">${p.approved ? 'YES' : 'NO'}</span></td>
+          <td>
+            ${p.approved ? '' : `<button onclick="approve(${p.id})">Approve</button>`}
+            <button onclick="del(${p.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7">No providers.</td></tr>';
+    }
+
+    async function loadRequests() {
+      const res = await fetch('/requests');
+      const list = await res.json();
+      document.getElementById('requests').innerHTML = list.map(r => `
+        <tr>
+          <td>${new Date(r.created_at).toLocaleString()}</td>
+          <td>${r.client_name}</td>
+          <td>${r.client_contact}</td>
+          <td>${r.provider_id ?? '—'}</td>
+          <td>${r.message}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">No requests yet.</td></tr>';
+    }
+
+    async function approve(id) {
+      await fetch(`/providers/${id}/approve`, { method: 'POST' });
+      loadProviders();
+    }
+
+    async function del(id) {
+      if (!confirm('Delete this provider?')) return;
+      await fetch(`/providers/${id}`, { method: 'DELETE' });
+      loadProviders();
+    }
+
+    loadProviders();
+    loadRequests();
+  </script>
+</body>
+</html>

@@ -28,6 +28,11 @@ def home():
     return FileResponse("app/static/index.html")
 
 
+@app.get("/admin")
+def admin():
+    return FileResponse("app/static/admin.html")
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "app": settings.app_name}
